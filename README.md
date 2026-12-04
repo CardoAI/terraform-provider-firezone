@@ -757,7 +757,16 @@ curl -s -w "\nHTTP Status: %{http_code}\n" \
 
 ## Scripts
 
-Both scripts live in [scripts/](scripts/) and require AWS SSO access via `<AWS_PROFILE>` profile. Run them from the repo root.
+Both scripts live in [scripts/](scripts/). Run them from the repo root. They take their AWS settings from the environment and stop if one is missing:
+
+| Variable | Used by | Meaning |
+|---|---|---|
+| `AWS_PROFILE` | both | Profile used to assume the intermediate role |
+| `INTERMEDIATE_ROLE_ARN` | both | First role in the assume-role chain |
+| `TARGET_ROLE_ARN` | both | Role in the account that owns the mirror bucket |
+| `S3_BUCKET` | both | Mirror bucket name |
+| `AWS_REGION` | both | Region of the mirror bucket |
+| `TARGET_DIR` | `setup-terraform-mirror.sh` | Terraform workspace directory to set up |
 
 ### scripts/install.sh
 
@@ -772,9 +781,9 @@ bash scripts/install.sh
 ```
 
 What it does:
-1. Assumes IAM role chain → lands in account `<ACCOUNT_ID>`
+1. Assumes the IAM role chain (`INTERMEDIATE_ROLE_ARN` → `TARGET_ROLE_ARN`)
 2. Builds `terraform-provider-firezone_v<VERSION>` for `linux/amd64`, `linux/arm64`, `darwin/amd64`, `darwin/arm64` into `dist/`
-3. Uploads each binary to `s3://<S3_BUCKET>/registry.terraform.io/cardoai/firezone/<version>/<os>_<arch>/`
+3. Uploads each binary to `s3://$S3_BUCKET/registry.terraform.io/cardoai/firezone/<version>/<os>_<arch>/`
 
 ### scripts/setup-terraform-mirror.sh
 
@@ -795,7 +804,7 @@ What it does:
 After running, activate the config before `terraform init`:
 
 ```bash
-cd <TARGET_DIR>
+cd "$TARGET_DIR"
 export TF_CLI_CONFIG_FILE=$(pwd)/.terraformrc
 terraform init
 ```

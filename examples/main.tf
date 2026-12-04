@@ -7,7 +7,7 @@ terraform {
 }
 
 provider "firezone" {
-  api_url = "https://firezone-api.us-services.cardoaiapps.com"
+  api_url = "https://firezone-api.example.com"
   api_key = var.firezone_api_key
 }
 

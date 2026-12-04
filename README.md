@@ -39,7 +39,7 @@ terraform {
 }
 
 provider "firezone" {
-  api_url = "https://firezone-api.us-services.cardoaiapps.com"
+  api_url = "https://firezone-api.example.com"
   api_key = var.firezone_api_key
 }
 
@@ -108,7 +108,7 @@ provider_installation {
 
 ```hcl
 provider "firezone" {
-  api_url = "https://firezone-api.us-services.cardoaiapps.com"
+  api_url = "https://firezone-api.example.com"
   api_key = var.firezone_api_key
 }
 ```
@@ -116,7 +116,7 @@ provider "firezone" {
 ### Environment Variables
 
 ```bash
-export FIREZONE_API_URL="https://firezone-api.us-services.cardoaiapps.com"
+export FIREZONE_API_URL="https://firezone-api.example.com"
 export FIREZONE_API_KEY="your-api-key"
 ```
 
@@ -601,7 +601,7 @@ Use the Firezone API or data sources to find resource IDs:
 
 ```bash
 export FIREZONE_API_KEY="your-api-key"
-export FIREZONE_API_URL="https://firezone-api.us-services.cardoaiapps.com"
+export FIREZONE_API_URL="https://firezone-api.example.com"
 
 # List all actors
 curl -H "Authorization: Bearer $FIREZONE_API_KEY" \
@@ -682,7 +682,7 @@ terraform import firezone_oidc_auth_provider.name <provider-id>
 1. Test your API endpoint:
 ```bash
 curl -H "Authorization: Bearer $FIREZONE_API_KEY" \
-  "https://firezone-api.us-services.cardoaiapps.com/account"
+  "https://firezone-api.example.com/account"
 ```
 
 2. Use the correct URL format:
@@ -691,17 +691,17 @@ curl -H "Authorization: Bearer $FIREZONE_API_KEY" \
 api_url = "https://vpn.example.com"
 
 # ✅ Correct - API URL
-api_url = "https://firezone-api.us-services.cardoaiapps.com"
+api_url = "https://firezone-api.example.com"
 ```
 
 3. Verify no trailing slash or extra path:
 ```hcl
 # ❌ Wrong
-api_url = "https://firezone-api.us-services.cardoaiapps.com/"
-api_url = "https://firezone-api.us-services.cardoaiapps.com/api"
+api_url = "https://firezone-api.example.com/"
+api_url = "https://firezone-api.example.com/api"
 
 # ✅ Correct
-api_url = "https://firezone-api.us-services.cardoaiapps.com"
+api_url = "https://firezone-api.example.com"
 ```
 
 ### 401 Unauthorized Error
@@ -757,7 +757,16 @@ curl -s -w "\nHTTP Status: %{http_code}\n" \
 
 ## Scripts
 
-Both scripts live in [scripts/](scripts/) and require AWS SSO access via `cardoai-us-infra-mgmt` profile. Run them from the repo root.
+Both scripts live in [scripts/](scripts/). Run them from the repo root. They take their AWS settings from the environment and stop if one is missing:
+
+| Variable | Used by | Meaning |
+|---|---|---|
+| `AWS_PROFILE` | both | Profile used to assume the intermediate role |
+| `INTERMEDIATE_ROLE_ARN` | both | First role in the assume-role chain |
+| `TARGET_ROLE_ARN` | both | Role in the account that owns the mirror bucket |
+| `S3_BUCKET` | both | Mirror bucket name |
+| `AWS_REGION` | both | Region of the mirror bucket |
+| `TARGET_DIR` | `setup-terraform-mirror.sh` | Terraform workspace directory to set up |
 
 ### scripts/install.sh
 
@@ -772,9 +781,9 @@ bash scripts/install.sh
 ```
 
 What it does:
-1. Assumes IAM role chain → lands in account `412381766327`
+1. Assumes the IAM role chain (`INTERMEDIATE_ROLE_ARN` → `TARGET_ROLE_ARN`)
 2. Builds `terraform-provider-firezone_v<VERSION>` for `linux/amd64`, `linux/arm64`, `darwin/amd64`, `darwin/arm64` into `dist/`
-3. Uploads each binary to `s3://cardoai-us-cw-firezone-provider-bucket/registry.terraform.io/cardoai/firezone/<version>/<os>_<arch>/`
+3. Uploads each binary to `s3://$S3_BUCKET/registry.terraform.io/cardoai/firezone/<version>/<os>_<arch>/`
 
 ### scripts/setup-terraform-mirror.sh
 
@@ -795,7 +804,7 @@ What it does:
 After running, activate the config before `terraform init`:
 
 ```bash
-cd cardoai-us/cardoai-us-infra/cardoai-us-common-wl-412381766327/firezone
+cd "$TARGET_DIR"
 export TF_CLI_CONFIG_FILE=$(pwd)/.terraformrc
 terraform init
 ```

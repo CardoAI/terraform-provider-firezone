@@ -18,22 +18,18 @@ A Terraform provider for managing Firezone VPN resources including actors, group
 - [Examples](#examples)
 - [Importing Existing Resources](#importing-existing-resources)
 - [Troubleshooting](#troubleshooting)
-- [Scripts](#scripts)
 - [Development](#development)
 
 ## Quick Start
 
 ```bash
-# Install the provider
-./install.sh
-
 # Create a Terraform configuration
 cat > main.tf <<EOF
 terraform {
   required_providers {
     firezone = {
-      source  = "registry.terraform.io/example/firezone"
-      version = "0.1.0"
+      source  = "CardoAI/firezone"
+      version = "1.0.0"
     }
   }
 }
@@ -66,12 +62,19 @@ terraform apply
 - [Terraform](https://www.terraform.io/downloads.html) >= 1.0
 - [Go](https://golang.org/doc/install) >= 1.21 (for building from source)
 
-### Method 1: Automatic Install (Recommended)
+### Method 1: Terraform Registry (Recommended)
 
-```bash
-git clone https://github.com/yourorg/terraform-provider-firezone.git
-cd terraform-provider-firezone
-./install.sh
+The provider is published as [`CardoAI/firezone`](https://registry.terraform.io/providers/CardoAI/firezone). Declare it and run `terraform init`:
+
+```hcl
+terraform {
+  required_providers {
+    firezone = {
+      source  = "CardoAI/firezone"
+      version = "1.0.0"
+    }
+  }
+}
 ```
 
 ### Method 2: Manual Install
@@ -754,62 +757,6 @@ curl -s -w "\nHTTP Status: %{http_code}\n" \
   -H "Authorization: Bearer $FIREZONE_API_KEY" \
   "$FIREZONE_API_URL/actors" | head -c 200
 ```
-
-## Scripts
-
-Both scripts live in [scripts/](scripts/). Run them from the repo root. They take their AWS settings from the environment and stop if one is missing:
-
-| Variable | Used by | Meaning |
-|---|---|---|
-| `AWS_PROFILE` | both | Profile used to assume the intermediate role |
-| `INTERMEDIATE_ROLE_ARN` | both | First role in the assume-role chain |
-| `TARGET_ROLE_ARN` | both | Role in the account that owns the mirror bucket |
-| `S3_BUCKET` | both | Mirror bucket name |
-| `AWS_REGION` | both | Region of the mirror bucket |
-| `TARGET_DIR` | `setup-terraform-mirror.sh` | Terraform workspace directory to set up |
-
-### scripts/install.sh
-
-Builds Go binaries for all platforms and uploads them to the private S3 mirror.
-
-**Prerequisites:** `aws`, `jq`, `go` >= 1.21, a git tag (version is derived from `git describe --tags`).
-
-```bash
-# Tag first, then run
-git tag v0.2.0
-bash scripts/install.sh
-```
-
-What it does:
-1. Assumes the IAM role chain (`INTERMEDIATE_ROLE_ARN` → `TARGET_ROLE_ARN`)
-2. Builds `terraform-provider-firezone_v<VERSION>` for `linux/amd64`, `linux/arm64`, `darwin/amd64`, `darwin/arm64` into `dist/`
-3. Uploads each binary to `s3://$S3_BUCKET/registry.terraform.io/cardoai/firezone/<version>/<os>_<arch>/`
-
-### scripts/setup-terraform-mirror.sh
-
-Downloads the provider binary for the current platform from S3 and configures a workspace-local `.terraformrc` so `terraform init` picks it up without hitting the public registry.
-
-**Prerequisites:** `aws`, `jq`. Target Terraform workspace directory must already exist.
-
-```bash
-bash scripts/setup-terraform-mirror.sh
-```
-
-What it does:
-1. Assumes the same IAM role chain
-2. Detects current OS/arch
-3. Syncs the matching binary from S3 into `<target-dir>/.terraform/plugins/`
-4. Writes `<target-dir>/.terraformrc` pointing at the local mirror
-
-After running, activate the config before `terraform init`:
-
-```bash
-cd "$TARGET_DIR"
-export TF_CLI_CONFIG_FILE=$(pwd)/.terraformrc
-terraform init
-```
-
-> **Note:** Add `.terraform/` and `.terraformrc` to `.gitignore` in the target workspace.
 
 ## Development
 

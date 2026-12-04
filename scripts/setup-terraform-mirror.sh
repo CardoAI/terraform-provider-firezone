@@ -1,14 +1,15 @@
 #!/bin/bash
 set -e
 
-# AWS Configuration
-export AWS_PROFILE="<AWS_PROFILE>"
-# if ! aws sts get-caller-identity --profile ${AWS_PROFILE} > /dev/null 2>&1; then
-#   aws sso login --sso-session <SSO_SESSION>
-# fi
+# Required environment (see README "Scripts"):
+: "${AWS_PROFILE:?Set AWS_PROFILE}"
+: "${INTERMEDIATE_ROLE_ARN:?Set INTERMEDIATE_ROLE_ARN}"
+: "${TARGET_ROLE_ARN:?Set TARGET_ROLE_ARN}"
+: "${S3_BUCKET:?Set S3_BUCKET}"
+: "${AWS_REGION:?Set AWS_REGION}"
+export AWS_PROFILE
 
-# First assume the intermediate role in the intermediate account
-INTERMEDIATE_ROLE_ARN="<INTERMEDIATE_ROLE_ARN>"
+# First assume the intermediate role
 echo "Assuming intermediate role: ${INTERMEDIATE_ROLE_ARN}"
 
 INTERMEDIATE_CREDENTIALS=$(aws sts assume-role \
@@ -20,8 +21,7 @@ export AWS_ACCESS_KEY_ID=$(echo ${INTERMEDIATE_CREDENTIALS} | jq -r .Credentials
 export AWS_SECRET_ACCESS_KEY=$(echo ${INTERMEDIATE_CREDENTIALS} | jq -r .Credentials.SecretAccessKey)
 export AWS_SESSION_TOKEN=$(echo ${INTERMEDIATE_CREDENTIALS} | jq -r .Credentials.SessionToken)
 
-# Now assume the target role in the target account (<ACCOUNT_ID>)
-TARGET_ROLE_ARN="<TARGET_ROLE_ARN>"
+# Now assume the target role (the account that owns the S3 bucket)
 echo "Assuming target role: ${TARGET_ROLE_ARN}"
 
 TARGET_CREDENTIALS=$(aws sts assume-role \
@@ -32,14 +32,12 @@ export AWS_ACCESS_KEY_ID=$(echo ${TARGET_CREDENTIALS} | jq -r .Credentials.Acces
 export AWS_SECRET_ACCESS_KEY=$(echo ${TARGET_CREDENTIALS} | jq -r .Credentials.SecretAccessKey)
 export AWS_SESSION_TOKEN=$(echo ${TARGET_CREDENTIALS} | jq -r .Credentials.SessionToken)
 
-echo "✅ Successfully assumed role in account <ACCOUNT_ID>"
+echo "✅ Successfully assumed ${TARGET_ROLE_ARN}"
 
 # Configuration
 PROVIDER_NAME="firezone"
 NAMESPACE="cardoai"
-S3_BUCKET="<S3_BUCKET>"
-AWS_REGION="<AWS_REGION>"
-TARGET_DIR="./<TARGET_DIR>"
+TARGET_DIR="${TARGET_DIR:?Set TARGET_DIR to the Terraform workspace directory}"
 MIRROR_PATH="${TARGET_DIR}/.terraform/plugins"
 TERRAFORMRC="${TARGET_DIR}/.terraformrc"
 

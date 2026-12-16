@@ -23,6 +23,7 @@ Firezone Policy resource
 ### Optional
 
 - `description` (String) Policy description
+- `postures` (String) Device posture expression that a client must satisfy, as a JSON object. Use `jsonencode`. Remove the attribute to remove the requirement. The Firezone account needs the device posture feature. A change revokes the active authorizations of this policy.
 
 ### Read-Only
 

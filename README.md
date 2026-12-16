@@ -29,7 +29,7 @@ terraform {
   required_providers {
     firezone = {
       source  = "CardoAI/firezone"
-      version = "1.0.0"
+      version = "1.1.0"
     }
   }
 }
@@ -71,7 +71,7 @@ terraform {
   required_providers {
     firezone = {
       source  = "CardoAI/firezone"
-      version = "1.0.0"
+      version = "1.1.0"
     }
   }
 }
@@ -358,6 +358,7 @@ Manages access policies connecting groups to resources.
 - `group_id` (Required) - Group ID
 - `resource_id` (Required) - Resource ID
 - `description` (Optional) - Policy description
+- `postures` (Optional) - Device posture expression that a client must satisfy, as a JSON object
 
 **Example:**
 
@@ -366,8 +367,23 @@ resource "firezone_policy" "eng_db_access" {
   description = "Allow engineering team to access production database"
   group_id    = firezone_group.engineering.id
   resource_id = firezone_resource.database.id
+
+  # Refuse clients older than 1.5.0.
+  postures = jsonencode({
+    field = "firezone.last_seen_version"
+    op    = "gte"
+    value = "1.5.0"
+  })
 }
 ```
+
+Notes on `postures`:
+
+- The Firezone account needs the device posture feature. Without it, the portal answers 403.
+- A policy without `postures` has no posture requirement. Terraform removes a rule that was added in the portal.
+- A client gets access when any one policy for the resource passes. Set the rule on every policy that grants the resource.
+- A change revokes the active authorizations of the policy, which interrupts open connections.
+- The portal validates the expression during apply, not during plan.
 
 ### Authentication Providers
 

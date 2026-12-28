@@ -18,7 +18,7 @@ Firezone Actor resource
 ### Required
 
 - `name` (String) Actor name
-- `type` (String) Actor type (account_admin_user, account_user, service_account)
+- `type` (String) Actor type (account_admin_user, account_user, service_account). Admins can only be created, changed or deleted in the Firezone portal, so import an actor that is already an admin.
 
 ### Optional
 

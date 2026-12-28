@@ -16,6 +16,9 @@ import (
 
 var _ resource.Resource = &ActorResource{}
 var _ resource.ResourceWithImportState = &ActorResource{}
+var _ resource.ResourceWithModifyPlan = &ActorResource{}
+
+const adminActorType = "account_admin_user"
 
 func NewActorResource() resource.Resource {
 	return &ActorResource{}
@@ -57,7 +60,7 @@ func (r *ActorResource) Schema(ctx context.Context, req resource.SchemaRequest, 
 				Optional:            true,
 			},
 			"type": schema.StringAttribute{
-				MarkdownDescription: "Actor type (account_admin_user, account_user, service_account)",
+				MarkdownDescription: "Actor type (account_admin_user, account_user, service_account). Admins can only be created, changed or deleted in the Firezone portal, so import an actor that is already an admin.",
 				Required:            true,
 			},
 			"allow_email_otp_sign_in": schema.BoolAttribute{
@@ -80,6 +83,25 @@ func (r *ActorResource) Configure(ctx context.Context, req resource.ConfigureReq
 	}
 
 	r.client = client
+}
+
+// ModifyPlan rejects new admins. The Firezone API only accepts them from the
+// portal, and without this check the plan succeeds and the apply fails.
+func (r *ActorResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	// Both are null when there is no such actor: on create and on destroy.
+	var current, planned types.String
+	resp.Diagnostics.Append(req.State.GetAttribute(ctx, path.Root("type"), &current)...)
+	resp.Diagnostics.Append(req.Plan.GetAttribute(ctx, path.Root("type"), &planned)...)
+
+	if planned.ValueString() == adminActorType && current.ValueString() != adminActorType {
+		resp.Diagnostics.AddAttributeError(
+			path.Root("type"),
+			"Admins can only be created in the Firezone portal",
+			"The Firezone API does not create admins or promote users to admin. "+
+				"Create or promote the actor in the Firezone portal first. "+
+				"If Terraform already manages the actor, plan again. Otherwise, import it.",
+		)
+	}
 }
 
 func (r *ActorResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {

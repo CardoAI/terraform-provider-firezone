@@ -24,7 +24,14 @@ resource "firezone_actor" "john_doe" {
   allow_email_otp_sign_in = false
 }
 
-# Example 2: Create an admin user (account_admin_user)
+# Example 2: Import an admin user (account_admin_user)
+# Admins can only be created in the Firezone portal. Every argument must match
+# the portal, because Firezone refuses updates to admins.
+import {
+  to = firezone_actor.admin
+  id = "your-actor-id"
+}
+
 resource "firezone_actor" "admin" {
   name  = "Admin User"
   email = "admin@example.com"
@@ -59,7 +66,7 @@ locals {
     "alice" = {
       name  = "Alice Williams"
       email = "alice.williams@example.com"
-      type  = "account_admin_user"
+      type  = "account_user"
     }
   }
 }
@@ -171,7 +178,7 @@ output "summary" {
     - ${length(local.users)} team members
     - ${length(local.csv_users)} developers
     
-    Admin Users:
+    Admin Users (imported):
     - ${firezone_actor.admin.name} (${firezone_actor.admin.email})
     
     Service Accounts:

@@ -156,7 +156,7 @@ Manages Firezone actors (users and service accounts).
 
 **Actor Types:**
 - `account_user` - Regular user
-- `account_admin_user` - Admin user
+- `account_admin_user` - Admin user (created in the Firezone portal, see below)
 - `service_account` - Service/automation account
 
 **Arguments:**
@@ -171,6 +171,14 @@ Manages Firezone actors (users and service accounts).
 - `updated_at` - Last update timestamp
 - `last_seen_at` - Last activity timestamp
 
+**Admins:** the Firezone API does not create, change or delete admins. Make the
+change in the Firezone portal first, then update the configuration:
+- Add: create the admin or promote the user in the portal. Import the actor, or
+  change its `type` if Terraform already manages it. If the resource address
+  changes too, add a `moved` block. A plan that adds an admin before this fails.
+- Rename: change the name in the portal and in the configuration.
+- Remove: delete the admin in the portal, then remove it from the configuration.
+
 **Example:**
 
 ```hcl
@@ -181,11 +189,21 @@ resource "firezone_actor" "john" {
   type  = "account_user"
 }
 
-# Admin user
+# Admin user, already created in the Firezone portal.
+# Import blocks need Terraform >= 1.5; on older versions use `terraform import`.
+import {
+  to = firezone_actor.admin
+  id = "your-actor-id"
+}
+
 resource "firezone_actor" "admin" {
   name  = "Admin User"
   email = "admin@example.com"
   type  = "account_admin_user"
+
+  # Set every argument to the portal's value: any difference plans an update,
+  # which Firezone refuses for admins.
+  allow_email_otp_sign_in = false
 }
 
 # Service account for CI/CD
@@ -552,7 +570,7 @@ resource "firezone_actor" "john" {
 resource "firezone_actor" "jane" {
   name  = "Jane Smith"
   email = "jane@example.com"
-  type  = "account_admin_user"
+  type  = "account_user"
 }
 
 # 3. Add users to groups

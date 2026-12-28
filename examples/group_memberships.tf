@@ -39,7 +39,7 @@ resource "firezone_actor" "jane" {
 resource "firezone_actor" "bob" {
   name                    = "Bob Johnson"
   email                   = "bob.johnson@example.com"
-  type                    = "account_admin_user"
+  type                    = "account_user"
   allow_email_otp_sign_in = false
 }
 

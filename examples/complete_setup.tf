@@ -58,10 +58,10 @@ resource "firezone_group" "data_team" {
 }
 
 # Create actors (users)
-resource "firezone_actor" "admin" {
-  name                    = "Admin User"
-  email                   = "admin@example.com"
-  type                    = "account_admin_user"
+resource "firezone_actor" "jane" {
+  name                    = "Jane Smith"
+  email                   = "jane.smith@example.com"
+  type                    = "account_user"
   allow_email_otp_sign_in = false
 }
 
